@@ -1,8 +1,8 @@
 # Calibration Traps
 
-**Live door:** https://peterponyu.github.io/calibration-traps/
+Project page: https://peterponyu.github.io/calibration-traps/
 
-Open the preflight console first. Modules: Nomogram, Testbed, Drift, BIG-Bench, Preflight, Reproduce-as-rebuild.
+Static console for two pre-registered emergence negatives on small-scale testbeds (Nomogram, Testbed, Drift, BIG-Bench, Preflight, rebuild).
 
 - GitHub: https://github.com/PeterPonyu/calibration-traps
 - Zenodo: https://doi.org/10.5281/zenodo.21020386
