@@ -18,12 +18,12 @@ keywords:
   - in-context learning
   - reproducibility
 license: MIT
-version: 1.0.0
-date-released: '2026-06-29'
+version: 1.6.0
+date-released: '2026-08-01'
 doi: 10.5281/zenodo.21020386
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.21020387
+    value: 10.5281/zenodo.21737426
     description: This version
 url: 'https://github.com/PeterPonyu/calibration-traps'
 repository-code: 'https://github.com/PeterPonyu/calibration-traps'
