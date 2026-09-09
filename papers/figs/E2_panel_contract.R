@@ -65,6 +65,56 @@ load_E2_panel_summary <- function(artifact, root = getwd()) {
   summary
 }
 
+# ── Panel letters: ONE layer, owned here ─────────────────────────────────────
+# Every Paper E2 figure carries exactly one (a)–(d) layer: bold 11pt letters on
+# plot.tag, anchored at the top-left corner of each panel's inner region
+# (x = 0, y = 1 npc, hjust = 0, vjust = 0), i.e. sitting in the panel's top
+# margin above title, legend and axis. Titles stay descriptive only.
+#
+# Why plot.tag and not a "**(a)**" fold into the title: the tikz tier cannot
+# carry markdown bold (fig_pipeline's .fp_demarkdown_title flattens it to a
+# plain "(a)"), whereas face="bold" on plot.tag is emitted by tikzDevice as
+# \bfseries. Under FIG_STRIP_TITLES the descriptive titles are dropped and the
+# tags are untouched, so both tiers end up with the same single label layer.
+# The top margin (see E2_layout_config.yaml plot_margin) must be >= ~14pt so
+# the tag never sits on the top y tick label once the title row is stripped.
+E2_TAG_SIZE <- 11
+E2_TAG_THEME <- ggplot2::theme(
+  plot.tag = ggplot2::element_text(face = "bold", size = E2_TAG_SIZE,
+                                   hjust = 0, vjust = 0),
+  plot.tag.position = c(0, 1)
+)
+
+# Remove any hand-written "(a) " / "**(a)** " prefix from a panel title so the
+# plot.tag is the sole letter. Applied with `&` so nested patchworks are reached.
+.fp_strip_E2_title_letter <- structure(list(), class = "fp_strip_E2_title_letter")
+ggplot_add.fp_strip_E2_title_letter <- function(object, plot, object_name) {
+  for (field in c("title", "subtitle")) {
+    t <- plot$labels[[field]]
+    if (is.character(t) && length(t) == 1L && !is.na(t)) {
+      t <- sub("^\\*\\*\\([a-zA-Z]\\)\\*\\*\\s*", "", t)
+      t <- sub("^\\([a-zA-Z]\\)\\s*", "", t)
+      plot$labels[[field]] <- t
+    }
+  }
+  plot
+}
+
+with_E2_panel_tags <- function(p, plot_margin = NULL) {
+  meta <- attr(p, "figure_panel_metadata", exact = TRUE)
+  p <- p & .fp_strip_E2_title_letter
+  extra <- E2_TAG_THEME
+  if (!is.null(plot_margin)) {
+    extra <- extra + ggplot2::theme(plot.margin = plot_margin)
+  }
+  p <- p +
+    patchwork::plot_annotation(tag_levels = "a", tag_prefix = "(",
+                               tag_suffix = ")", theme = E2_TAG_THEME) &
+    extra
+  if (!is.null(meta)) attr(p, "figure_panel_metadata") <- meta
+  p
+}
+
 compose_E2_four_panel <- function(panels, artifact, width, height, root = getwd()) {
   summary <- load_E2_panel_summary(artifact, root)
   if (!is.list(panels) || length(panels) != 4L) {
@@ -77,19 +127,17 @@ compose_E2_four_panel <- function(panels, artifact, width, height, root = getwd(
   enriched <- lapply(seq_along(panels), function(i) {
     panel <- panels[[i]]
 
-    # Fold the (a)..(d) tag INTO the title: left-aligned markdown, wrapped to
-    # the panel's physical text budget. patchwork's own tag mechanism centres
-    # titles over the panel and lets long titles spill into the neighbouring
-    # column, colliding with the neighbour's tag — that mechanism is disabled
-    # below for exactly this reason.
+    # Titles are descriptive only: any "(a) " the renderer wrote is stripped
+    # (the letter lives on plot.tag, see with_E2_panel_tags) and the rest is
+    # left-aligned and wrapped to the panel's physical text budget so it cannot
+    # spill into the neighbouring column.
     title <- panel$labels$title
     if (inherits(panel, "ggplot") && is.character(title) && length(title) == 1L) {
-      clean <- sub("^\\([a-d]\\)\\s*", "", title)
-      clean <- sub("^\\*\\*\\([a-d]\\)\\*\\*\\s*", "", clean)  # idempotent re-fold
+      clean <- sub("^\\*\\*\\([a-d]\\)\\*\\*\\s*", "", title)
+      clean <- sub("^\\([a-d]\\)\\s*", "", clean)
       # ggtext markdown collapses single \n to a space; <br> is the hard break
       wrapped <- paste(strwrap(clean, width = wrap_width), collapse = '<br>')
-      panel <- panel + ggplot2::labs(
-        title = sprintf("**(%s)** %s", letters[[i]], wrapped))
+      panel <- panel + ggplot2::labs(title = wrapped)
     }
 
     panel <- panel + paper_theme_safe(
@@ -118,13 +166,24 @@ compose_E2_four_panel <- function(panels, artifact, width, height, root = getwd(
     add_panel_tags = FALSE
   )
 
-
-  # Collected guides follow the COMPOSITE-level legend.position, not the
-  # panel's — panel-level legend.position='bottom' is ignored by
-  # plot_layout(guides='collect'). The canonical override is `& theme()`,
-  # applied here when a figure asks for it via config.
-  if (!is.null(config$legend_position)) {
-    composite <- composite & ggplot2::theme(legend.position = config$legend_position)
+  # Legends. compose_four_panel always asks patchwork to COLLECT guides; the
+  # collected block then follows the composite-level legend.position, which
+  # defaults to "right" and steals a side column from all four panels while
+  # the panel-level positions the renderer chose ('top', 'none', ...) are
+  # ignored. Paper E2 panels place their own legends deliberately, so unless a
+  # figure asks for a shared legend (legend_position and/or a row-gap layout in
+  # E2_layout_config.yaml) every panel keeps its own.
+  shared_legend <- !is.null(config$legend_position) ||
+    identical(as.character(config$legend_layout %||% "outer"), "row-gap")
+  meta <- attr(composite, "figure_panel_metadata", exact = TRUE)
+  if (shared_legend) {
+    if (!is.null(config$legend_position)) {
+      composite <- composite & ggplot2::theme(legend.position = config$legend_position)
+    }
+  } else {
+    composite <- composite + patchwork::plot_layout(guides = "keep")
   }
-  composite
+  attr(composite, "figure_panel_metadata") <- meta
+
+  with_E2_panel_tags(composite)
 }

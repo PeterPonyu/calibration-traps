@@ -8,10 +8,11 @@
 \usepackage{microtype}
 \usepackage[round]{natbib}
 \usepackage{hyperref}
-\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\hypersetup{hidelinks}
 \begin{document}
-\title{Supplementary material: apparent emergence timing in small-scale grokking testbeds}
+\title{Supplementary material: BIG-G audit tables (per-task item counts, chance baselines, and detector verdicts)}
 \author{Zeyu Fu}
+\date{}
 \maketitle
 \appendix
 \section{BIG-G audit: per-task item counts and chance baselines}\label{app:bigbench}
@@ -27,9 +28,11 @@ on a $0.75$ jump), the 9 fragile claims median $N=100$ ($32$--$219$), and the 7
 unconfirmed claims median $N=50$ ($36$--$99$)---the flagged-but-unconfirmed tasks sit at
 the small-$N$, small-jump corner where a chance-level scan is expected to produce
 equally extreme flags. The seven unconfirmed tasks are listed in the table below;
-$E_{\mathrm{task}}$ is the expected number of chance-level tasks in the 89-task scan
-showing a jump at least as extreme, so values $\gg1$ mean the observed jump is
-unremarkable under the all-chance null. None of the seven is among the headline tasks
+$E_{\mathrm{task}}=89\times12\times q(V_{\mathrm{peak}})$ is the untruncated
+Bonferroni scan score, where $q(V_{\mathrm{peak}})$ is the task-specific binomial
+chance-tail probability at the observed peak. It is neither a probability nor a
+count of distinct tasks and may exceed $89$; values $\gg1$ do not support a
+scan-corrected detection under the all-chance null. None of the seven is among the headline tasks
 cited by \citet{wei2022emergent}; the audit's verdict for them is ``unpowered under
 scan correction,'' not ``demonstrated false.'' The full 89-row table is in the archived
 repository.
@@ -74,8 +77,8 @@ Task & $N$ & Chance & Peak & Jump & Leg failed \\
 \centering
 \caption{The seven flagged-but-unconfirmed BIG-G emergence claims (detector: accuracy
 $\geq$ chance${}+0.10$ at some scale, near-chance early). $N$ = items; jump = peak
-accuracy minus chance; $E_{\mathrm{task}}$ = expected number of equally extreme flags
-across the 89-task scan under the all-chance null.}
+accuracy minus chance; $E_{\mathrm{task}}$ = untruncated Bonferroni score
+$89\times12\times q(V_{\mathrm{peak}})$ for the task-by-scale scan.}
 \label{tab:bigbench-unpowered}
 \small
 \begin{tabular}{lccccc}

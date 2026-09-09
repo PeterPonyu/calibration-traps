@@ -1,7 +1,18 @@
-# Paper E2 layout overrides — text-width-aware schema (2026-08-05).
+# Paper E2 layout overrides — text-width-aware schema (2026-08-05, tags 2026-09-08).
+#
+# Panel letters: compose_E2_four_panel() / with_E2_panel_tags() put ONE bold
+# 11pt (a)–(d) on plot.tag at the top-left corner of each panel (inside the
+# top margin). Titles are descriptive only. Do not write "(a) " into titles.
+#
+# plot_margin: top, right, bottom, left (pt). The top margin holds the tag
+# (>= 14pt) so it never sits on the top y tick label once PeerJ strips titles.
+#
+# Legends: panels keep their own legends (per-panel legend.position honoured).
+# Set legend_position (and optionally legend_layout: row-gap, legend_height,
+# legend_direction) only when a figure wants ONE shared collected legend.
 
 _default:
-  plot_margin: [8, 10, 8, 10]
+  plot_margin: [16, 8, 6, 12]
   panel_spacing: 16
   title_wrap_width: 38
 

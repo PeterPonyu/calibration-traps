@@ -1,16 +1,21 @@
 cff-version: 1.2.0
 title: >-
-  Code and data for: Testbed-calibration traps in small-scale emergence science: two pre-registered negatives
+  Calibration Traps: code and data for a preflight instrument for threshold-crossing emergence detectors
 message: If you use this code or data, please cite this archive and the manuscript.
 type: dataset
 authors:
   - given-names: Zeyu
     family-names: Fu
-    email: fuzeyu99@126.com
+    email: fuzeyu09@gmail.com
     orcid: 'https://orcid.org/0009-0001-8329-0108'
     affiliation: 'Army Medical University, Chongqing, China'
 abstract: >-
-  Code and result logs for two pre-registered emergence negatives and the calibration diagnostics that prevent them.
+  Code, per-cell result logs, and article sources for the preflight
+  instrument for threshold-crossing emergence detectors (exact false-positive
+  rates, K-selection nomogram, BIG-Bench and Pythia audits). Version 1.7.0
+  adds the 2026-09-08 closing experiments: the held-out K-selection check on
+  the 45-run TD grid, the rescored gamma=0 lookup arm, and the five-seed
+  solved-reference lookup cell.
 keywords:
   - emergence
   - calibration
@@ -18,12 +23,12 @@ keywords:
   - in-context learning
   - reproducibility
 license: MIT
-version: 1.6.0
-date-released: '2026-08-01'
+version: 1.7.0
+date-released: '2026-09-09'
 doi: 10.5281/zenodo.21020386
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.21737426
+    value: 10.5281/zenodo.22671166
     description: This version
 url: 'https://github.com/PeterPonyu/calibration-traps'
 repository-code: 'https://github.com/PeterPonyu/calibration-traps'

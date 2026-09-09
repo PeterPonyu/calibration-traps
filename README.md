@@ -2,19 +2,39 @@
 
 Project page: https://peterponyu.github.io/calibration-traps/
 
-Static console for two pre-registered emergence negatives on small-scale testbeds (Nomogram, Testbed, Drift, BIG-Bench, Preflight, rebuild).
+Code, result logs, and reproducibility materials for calibrating threshold-crossing emergence detectors using exact run and scan statistics, a K-selection nomogram, and solved-reference checks. The project page provides a static console for exploring the instrument.
 
 - GitHub: https://github.com/PeterPonyu/calibration-traps
 - Zenodo: https://doi.org/10.5281/zenodo.21020386
 
 ## What's here
-- `experiments/` — runners and per-run logs
+- `experiments/` — runners and per-run logs. Training runners under
+  `icrl_td/`, `induction_emergence/`, `curriculum_order/`, `fourier_boundary/`
+  import the shared transformer and Muon optimizer from `experiments/grokking/`
+  and the Walsh probe from `experiments/degree_staircase/`; both are included.
+- `experiments/results/e2_closing_20260908/` — the 2026-09-08 closing
+  experiments (held-out K-selection on the 45-run TD grid; rescored gamma=0
+  lookup arm; five-seed solved-reference lookup cell), with their own README.
+- `experiments/tools/audit_bigbench_emergence.py` — the BIG-Bench
+  scan-statistic audit and adjudication table.
+- `papers/` — article LaTeX sources and the figure generators (R + Python),
+  including the hand-authored scheme figure.
 - `portal/` — phosphor preflight console (static export)
+
+## Versions
+- **1.7.0 (2026-09-09)** — adds the closing experiments above; adds the
+  `grokking/` and `degree_staircase/` modules the runners import (earlier
+  packs shipped the runners without them); refreshes the article sources and
+  the figure generators; unifies the author contact address.
+- Version DOI: https://doi.org/10.5281/zenodo.22671166
+- 1.6.0 (2026-08-01) — n=60 gamma=0.9 ladder calibration set, M-axis /
+  horizon-axis / eval-size cells, gradual-emergence latency control, detector
+  validation over the genuine emergences, BIG-Bench audit.
 
 ## Reproduce
 The committed per-run logs are the recorded outputs. To re-run a study from
 scratch (GPU recommended): `python experiments/<study>/run_*.py`. Runs are seeded.
-Dependencies: Python 3.11+, PyTorch, numpy. Inputs are synthetic and specified
+Dependencies: Python 3.11+, PyTorch, NumPy and SciPy; Matplotlib for diagnostic plots and R with the packages named in the figure scripts for publication figures. Inputs are synthetic and specified
 in the runners, except large standard datasets (MNIST / WikiText) which are not bundled.
 
 Local console preview:

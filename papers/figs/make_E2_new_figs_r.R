@@ -131,7 +131,12 @@ make_td_grid <- function() {
     mutate(opt_lab = factor(OPT_LABELS[opt], levels = unname(OPT_LABELS)),
            # Short strip labels: "horizon T = 10" clips in narrow columns;
            # "T = 10/20/40" is unambiguous and fits without truncation.
-           T_lab   = factor(paste0('T = ', T), levels = paste0('T = ', Ts)))
+           T_lab   = factor(paste0('T = ', T), levels = paste0('T = ', Ts)),
+           # Row strips are rotated 90 degrees in a short panel; the full
+           # "SGD+momentum" label is taller than the facet and gets clipped, so
+           # the strip uses the manuscript's abbreviation (SGDM).
+           opt_strip = factor(c(adamw = 'AdamW', muon = 'Muon', sgdm = 'SGDM')[opt],
+                              levels = c('AdamW', 'Muon', 'SGDM')))
 
   # 9-panel small multiple of per-seed traces; the three reference lines get a
   # proper legend (so the subtitle stays short instead of describing each line).
@@ -144,7 +149,7 @@ make_td_grid <- function() {
     geom_hline(data = ref_df, aes(yintercept = y, colour = ref, linetype = ref),
                linewidth = 0.4) +
     geom_line(aes(group = seed), colour = '#0072B2', linewidth = 0.30, alpha = 0.7) +
-    facet_grid(opt_lab ~ T_lab) +
+    facet_grid(opt_strip ~ T_lab) +
     scale_colour_manual(values = c('0.8 detector' = '#b91c1c', '0.7 detector' = '#047857',
                                    'chance' = '#6b7280'), name = NULL) +
     scale_linetype_manual(values = c('0.8 detector' = 'dashed', '0.7 detector' = '33',
@@ -206,9 +211,9 @@ make_td_grid <- function() {
               position = position_dodge(width = 0.75),
               vjust = 1.1, size = 2.2, show.legend = FALSE) +
     scale_colour_identity() +
-    scale_fill_manual(values = OPT_PAL, name = NULL, guide = 'none') +
+    scale_fill_manual(values = OPT_PAL, name = NULL) +
     coord_cartesian(ylim = c(0, 1.15)) +
-    labs(title = '(b) Single-crossing fire rate (tau = 0.7)',
+    labs(title = 'Single-crossing fire rate (tau = 0.7)',
          x = 'horizon', y = 'fire rate (5 seeds)') +
     theme_paper(9) +
     theme(legend.position = 'top')
@@ -224,29 +229,26 @@ make_td_grid <- function() {
     tibble(K = factor(c('K=1', 'K=2', 'K=3', 'K=5'), levels = c('K=1', 'K=2', 'K=3', 'K=5')),
            series = 'tau = 0.8',
            fp = c(agg$single_cross_0p8, agg$sustain2_0p8, agg$sustain3_0p8, agg$sustain5_0p8)))
+  # The mixture prediction at K = 5 (1.5 against the observed 1) is shown once:
+  # a star at the predicted height, set just right of the K = 5 pair so it
+  # cannot touch the "1" / "0" bar labels, with its caption above it in the
+  # empty upper-right corner of the panel (the K = 5 bars are ~1 unit tall).
   p_lad <- ggplot(lad, aes(K, fp, fill = series)) +
     geom_col(position = position_dodge(width = 0.7), width = 0.6, colour = '#1f2937',
              linewidth = 0.15) +
     geom_text(aes(label = fp, group = series), position = position_dodge(width = 0.7),
               vjust = -0.4, size = 2.8, colour = '#1a1a1a', show.legend = FALSE) +
-    annotate('point', x = 4.34, y = 1.5, shape = 8, size = 3, stroke = 1, colour = '#1a1a1a') +
-    annotate('text', x = 4.40, y = 1.5, label = 'predicted 1.5', hjust = 0, vjust = 0.5,
-             size = 2.2, colour = '#1a1a1a') +
-    # Place the annotation as a subtitle under the panel title, where it has
-    # full panel width and never collides with bars. Use annotate with x at
-    # the panel mid and y above the tallest bar (y = 50) so the text sits in
-    # clear white space near the top.
-    annotate('text', x = 2.5, y = 51,
-             label = 'mixture predicts 1.5 at K = 5',
-             size = 2.3, colour = 'black', hjust = 0.5, lineheight = 0.9) +
-    coord_cartesian(ylim = c(0, 56), clip = 'off') +
+    annotate('point', x = 4.48, y = 1.5, shape = 8, size = 2.4, stroke = 0.9,
+             colour = '#1a1a1a') +
+    annotate('text', x = 4.55, y = 9.5, label = 'mixture predicts\n1.5 at K = 5',
+             hjust = 1, vjust = 0, size = 2.3, colour = '#1a1a1a', lineheight = 0.9) +
+    coord_cartesian(ylim = c(0, 56)) +
     scale_fill_manual(values = c('tau = 0.7' = '#047857', 'tau = 0.8' = '#b91c1c'),
                       name = NULL) +
-    labs(title = '(d) Sustained-K ladder (observed FP of 45 runs)',
+    labs(title = 'Sustained-K ladder (observed FP of 45 runs)',
          x = NULL, y = 'false-positive runs') +
     theme_paper(9) +
-    theme(legend.position = 'top',
-          plot.margin = margin(5.5, 7, 5.5, 7))
+    theme(legend.position = 'top')
 
   comp <- compose_E2_four_panel(list(p_grid, p_fire, p_prec, p_lad),
                                 'E2_td_grid', 7.2, 7.4, root)
@@ -347,7 +349,7 @@ make_induction <- function() {
     geom_point(position = position_jitter(width = 0.07, height = 0, seed = 83),
                size = 1.6, alpha = 0.75, show.legend = FALSE) +
     scale_colour_manual(values = OPT_PAL) +
-    labs(title = '(c) Sustained-K latency (single -> K=2)',
+    labs(title = 'Sustained-K latency (single -> K=2)',
          x = NULL, y = 'added checkpoints (0 = none)') +
     theme_paper(9) +
     theme(axis.text.x = element_text(size = rel(0.7), angle = 25, hjust = 1))
@@ -360,7 +362,7 @@ make_induction <- function() {
                                                seed = 83),
                size = 1.2, alpha = 0.6) +
     scale_colour_manual(values = OPT_PAL) +
-    labs(title = '(d) Per-seed onset steps',
+    labs(title = 'Per-seed onset steps',
          x = 'context length', y = 'emergence step') +
     theme_paper(9) +
     theme(legend.position = 'top')
@@ -427,18 +429,20 @@ make_walsh <- function() {
     geom_line(data = summ, aes(budget, med), colour = '#4a235a', linewidth = 0.5, linetype = '22') +
     geom_jitter(width = 0.03, height = 0, colour = '#7d3c98', size = 1.8, alpha = 0.6) +
     geom_point(data = summ, aes(budget, med), colour = '#4a235a', size = 2.8, shape = 18) +
-    annotate('text', x = mid_budget, y = floor_med + 0.12,
+    # Both series labels are right-aligned at the largest budget so they end
+    # inside the panel (centred on the middle budget they ran off the right edge).
+    annotate('text', x = max(walsh$budget), y = floor_med + 0.12,
              label = sprintf('non-Fourier target stays at floor (~%.2f)', floor_med),
-             hjust = 0.5, size = 2.7, colour = 'black', family = 'TeX Gyre Termes') +
+             hjust = 1, size = 2.7, colour = 'black', family = 'TeX Gyre Termes') +
     # label the ceiling series in-panel so the wide empty middle band reads as
     # the finding (ceiling vs floor), not as a blank plot
-    annotate('text', x = mid_budget, y = copyacc - 0.09,
+    annotate('text', x = max(walsh$budget), y = copyacc - 0.09,
              label = sprintf('learnable copy target solves (~%.2f)', copyacc),
-             hjust = 0.5, size = 2.7, colour = '#0072B2', family = 'TeX Gyre Termes') +
+             hjust = 1, size = 2.7, colour = '#0072B2', family = 'TeX Gyre Termes') +
     scale_x_log10(breaks = sort(unique(walsh$budget)), labels = comma_format()) +
     scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1.05),
                        breaks = seq(0, 1, 0.2)) +
-    labs(title = '(a) Final accuracy vs training budget: learnable vs non-Fourier',
+    labs(title = 'Final accuracy vs training budget: learnable vs non-Fourier',
          subtitle = 'triangles = learnable copy runs; circles/diamond = non-Fourier per-seed/median (AdamW)',
          x = 'total training budget (steps, log scale)', y = 'final accuracy') +
     theme_paper(9) +
@@ -465,7 +469,7 @@ make_walsh <- function() {
     geom_point(position = position_jitter(width = 0.07, height = 0, seed = 87),
                size = 1.8, colour = '#7d3c98', alpha = 0.75) +
     scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1.05)) +
-    labs(title = '(b) Floor is ordering-robust',
+    labs(title = 'Floor is ordering-robust',
          x = NULL, y = 'final accuracy') +
     theme_paper(9)
 
@@ -483,7 +487,7 @@ make_walsh <- function() {
                                    'non-Fourier (walsh)' = '#7d3c98'), name = NULL) +
     scale_x_log10(breaks = sort(unique(both$budget)), labels = comma_format()) +
     scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1.05)) +
-    labs(title = '(c) Budget-response per target (medians)',
+    labs(title = 'Budget-response per target (medians)',
          x = 'total training budget (steps, log)', y = 'median final accuracy') +
     theme_paper(9) +
     theme(legend.position = 'top')
@@ -497,11 +501,15 @@ make_walsh <- function() {
     geom_point(colour = '#1a1a1a', size = 2.4) +
     scale_x_log10(breaks = gap$budget, labels = comma_format()) +
     scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1.05)) +
-    labs(title = '(d) Learnable-vs-floor margin by budget',
+    labs(title = 'Learnable-vs-floor margin by budget',
          x = 'total training budget (steps, log)', y = 'accuracy margin') +
     theme_paper(9)
 
-  save_png((p | p_b | p_c | p_d) + plot_layout(nrow = 2), 'E2_walsh', w = 7.2, h = 5.4)
+  # No panel summary exists for this appendix figure, so it bypasses
+  # compose_E2_four_panel; it still gets the same single bold tag layer.
+  comp <- with_E2_panel_tags((p | p_b | p_c | p_d) + plot_layout(nrow = 2),
+                             plot_margin = margin(16, 8, 6, 12))
+  save_png(comp, 'E2_walsh', w = 6.5, h = 4.88)
 }
 
 # ============================================================
@@ -541,18 +549,22 @@ make_routemat <- function() {
   # ONE panel and state the missing cohort as an in-panel note.
   df <- df %>% filter(tier == 'tier B', cohort == 'pooled (all optimizers)')
 
+  # The two bars reach 0.70 / 0.64 with labels up to ~0.78, so the note lives
+  # in the clear band above them (top-right) and the chance label sits at the
+  # right edge, clear of the mem-onset bar.
   p <- ggplot(df, aes(window, auroc)) +
     geom_col(width = 0.45, fill = '#0072B2', colour = '#1f2937', linewidth = 0.2) +
     geom_hline(yintercept = 0.5, linetype = 'dotted', colour = '#4b5563', linewidth = 0.45) +
     geom_text(aes(label = sprintf('%.2f', auroc)), vjust = -0.5, size = 3.1) +
-    annotate('text', x = 0.55, y = 0.90, hjust = 0, vjust = 1, size = 2.5, colour = '#374151',
-             label = 'bars: pooled across optimizers;\nwithin-AdamW not estimable in tier B\n(insufficient label balance)') +
-    annotate('text', x = 0.55, y = 0.53, hjust = 0, size = 2.7, colour = '#4b5563',
+    annotate('text', x = 2.55, y = 0.99, hjust = 1, vjust = 1, size = 2.5, colour = '#374151',
+             lineheight = 0.9,
+             label = 'pooled across optimizers;\nwithin-AdamW not estimable in tier B') +
+    annotate('text', x = 2.55, y = 0.535, hjust = 1, vjust = 0, size = 2.7, colour = '#4b5563',
              label = 'chance') +
     scale_x_discrete(labels = c('200-step window' = '200-step',
                                 'mem-onset window' = 'mem-onset')) +
     scale_y_continuous(limits = c(0, 1.0), breaks = c(0, 0.5, 0.8)) +
-    labs(title = '(a) Route-prediction AUROC (tier B), pooled',
+    labs(title = 'Route-prediction AUROC (tier B), pooled',
          x = NULL, y = 'route-prediction AUROC') +
     theme_paper(9) +
     theme(axis.text.x = element_text(size = rel(1.0)),
@@ -579,7 +591,7 @@ make_routemat <- function() {
                       labels = c('pooled (all optimizers)' = 'pooled across optimizers',
                                  'within AdamW' = 'within AdamW')) +
     coord_cartesian(ylim = c(0.4, 0.95)) +
-    labs(title = '(b) Tier A: pooled vs within-AdamW collapse',
+    labs(title = 'Tier A: pooled vs within-AdamW collapse',
          x = NULL, y = 'route-prediction AUROC') +
     theme_paper(9) +
     theme(axis.text.x = element_text(size = rel(0.82)), legend.position = 'top')
@@ -594,7 +606,7 @@ make_routemat <- function() {
     geom_text(aes(label = sprintf('%+.2f', delta)), vjust = -0.5, size = 3.0) +
     scale_x_discrete(labels = c('200-step window' = '200-step',
                                 'mem-onset window' = 'mem-onset')) +
-    labs(title = '(c) Optimizer-identity component (tier A)',
+    labs(title = 'Optimizer-identity component (tier A)',
          x = NULL, y = 'AUROC delta (pooled - within)') +
     scale_y_continuous(expand = expansion(mult = c(0.05, 0.20))) +
     theme_paper(9) +
@@ -614,12 +626,12 @@ make_routemat <- function() {
     geom_col(width = 0.6, colour = 'white', linewidth = 0.2) +
     scale_fill_manual(values = c(config = '#009E73', signal = '#0072B2',
                                  residual = '#7F7F7F'), name = NULL) +
-    labs(title = '(d) Variance decomposition (mem-onset window)',
+    labs(title = 'Variance decomposition (mem-onset window)',
          x = NULL, y = 'variance share') +
     theme_paper(9) +
     theme(legend.position = 'top')
 
-  save_png(compose_E2_four_panel(list(p, p_b, p_c, p_d), 'E2_routemat', 7.2, 5.4, root), 'E2_routemat', w = 7.2, h = 5.4)
+  save_png(compose_E2_four_panel(list(p, p_b, p_c, p_d), 'E2_routemat', 6.5, 4.88, root), 'E2_routemat', w = 6.5, h = 4.88)
 }
 
 # ============================================================
@@ -665,6 +677,9 @@ make_budget_grid <- function() {
               sum(df$max_acc >= 0.7)))
 
   pd <- position_dodge(width = 0.55)
+  # annotate() repeats in every facet; label the detection bar once (first facet).
+  bar_lab <- data.frame(budget = factor(levels(df$budget)[1], levels = levels(df$budget)),
+                        T_f = factor(10, levels = c(10, 20, 40)), y = 0.845)
   p <- ggplot(df, aes(T_f, max_acc, colour = opt_lab, group = opt_lab)) +
     geom_hline(yintercept = 0.8, linetype = 'dashed', colour = '#b91c1c', linewidth = 0.5) +
     geom_hline(yintercept = 0.7, linetype = '33', colour = '#047857', linewidth = 0.45) +
@@ -673,11 +688,12 @@ make_budget_grid <- function() {
                                   colour = opt_lab, group = opt_lab),
                   position = pd, width = 0.42, linewidth = 0.55, inherit.aes = FALSE) +
     facet_wrap(~ budget, nrow = 1) +
-    annotate('text', x = 0.62, y = 0.845, label = 'detection bar (0.8)',
-             size = 2.5, colour = 'black', hjust = 0) +
+    geom_text(data = bar_lab, aes(T_f, y, label = 'detection bar (0.8)'),
+              inherit.aes = FALSE, size = 2.5, colour = 'black', hjust = 0,
+              nudge_x = -0.4) +
     scale_colour_manual(values = OPT_PAL) +
     scale_y_continuous(limits = c(0, 0.9), breaks = seq(0, 0.8, 0.2)) +
-    labs(title = '(a) gamma = 0.5 budget grid (max acc points, final crossbars)',
+    labs(title = 'gamma = 0.5 budget grid (max acc points, final crossbars)',
          x = 'in-context horizon T',
          y = 'validation accuracy') +
     theme_paper(9)
@@ -689,7 +705,7 @@ make_budget_grid <- function() {
                size = 1.4, alpha = 0.5, colour = '#555555') +
     geom_hline(yintercept = 0.7, linetype = '33', colour = '#047857', linewidth = 0.45) +
     scale_y_continuous(limits = c(0, 0.9), breaks = seq(0, 0.8, 0.2)) +
-    labs(title = '(b) Marginal by horizon (all 60 runs)',
+    labs(title = 'Marginal by horizon (all 60 runs)',
          x = 'in-context horizon T', y = 'max validation accuracy') +
     theme_paper(9)
 
@@ -708,22 +724,29 @@ make_budget_grid <- function() {
       tibble(gamma = g, cross = mx >= 0.7)
     }))
   }))
+  # Rung labels: 'gamma0p3_T40' -> '0.3'. (The earlier sub('gamma0p(.*)_T40')
+  # captured only the digit after "0p", so no rung matched its factor level
+  # and all 30 ladder runs collapsed into a single unlabelled NA bar.)
+  gam_levels <- c('0', '0.3', '0.5', '0.7', '0.5 (grid)')
   gam_summ <- gam_rows %>% group_by(gamma) %>%
     summarise(rate = mean(cross), n = n(), .groups = 'drop') %>%
-    mutate(glab = factor(sub('gamma0p(.*)_T40', '\\1', gamma),
-                         levels = c('0p0', '0p3', '0p5', '0p7')))
+    mutate(glab = sub('p', '.', sub('^gamma(0p[0-9])_T40$', '\\1', gamma), fixed = TRUE),
+           glab = sub('^0\\.0$', '0', glab))
+  stopifnot(all(gam_summ$glab %in% gam_levels))
   gam_summ <- bind_rows(gam_summ,
     tibble(gamma = 'gamma0p5_grid', rate = sum(df$max_acc >= 0.7) / nrow(df),
-           n = nrow(df), glab = factor('0p5-grid', levels = c('0p0', '0p3', '0p5', '0p7', '0p5-grid'))))
-  gam_summ$glab <- factor(gam_summ$glab,
-                          levels = c('0p0', '0p3', '0p5', '0p7', '0p5-grid'))
+           n = nrow(df), glab = '0.5 (grid)'))
+  gam_summ$glab <- factor(gam_summ$glab, levels = gam_levels)
+  cat(sprintf('  gamma ladder crossings (max acc >= 0.7): %s\n',
+              paste(sprintf('%s: %d/%d', gam_summ$glab, round(gam_summ$rate * gam_summ$n),
+                            gam_summ$n), collapse = ', ')))
   p_c <- ggplot(gam_summ, aes(glab, rate)) +
     geom_col(fill = '#5b21b6', width = 0.6, colour = '#1f2937', linewidth = 0.15) +
     geom_text(aes(label = sprintf('%d/%d', round(rate * n), n)), vjust = -0.4,
               size = 2.7, colour = '#1a1a1a') +
     coord_cartesian(ylim = c(0, 1.05)) +
-    labs(title = '(c) Crossing rate by discount gamma',
-         x = 'discount factor (0p5-grid = this arm)', y = 'rate of max acc >= 0.7') +
+    labs(title = 'Crossing rate by discount gamma',
+         x = 'discount factor (0.5 (grid) = this arm)', y = 'rate of max acc >= 0.7') +
     theme_paper(9)
 
   # (d) budget-lever exhaustion: best-of-60 per budget, still below the bar
@@ -735,7 +758,7 @@ make_budget_grid <- function() {
     geom_text(aes(label = sprintf('%.3f\n(0/%d >= 0.7)', best, n)), vjust = -0.4,
               size = 2.7, colour = '#1a1a1a', lineheight = 0.9) +
     scale_y_continuous(limits = c(0, 0.9), breaks = seq(0, 0.8, 0.2)) +
-    labs(title = '(d) Best-of-grid per budget (lever exhausted)',
+    labs(title = 'Best-of-grid per budget (lever exhausted)',
          x = NULL, y = 'best max accuracy') +
     theme_paper(9) +
     theme(axis.text.x = element_text(size = rel(0.74)))

@@ -23,6 +23,10 @@ __pycache__/
 
 # compiled figure tiers (pointer contract; never commit venue PDFs)
 papers/figs/tex/
+# E2_scheme is hand-authored TikZ (no generator), so its .tex IS the source.
+!papers/figs/tex/
+papers/figs/tex/*
+!papers/figs/tex/E2_scheme.tex
 papers/figs/vec/
 papers/figs/**/*.png
 _site/

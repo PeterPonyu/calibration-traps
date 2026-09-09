@@ -79,19 +79,26 @@ p <- ggplot(grid, aes(q, K, colour = alpha_lab, linetype = M_lab)) +
   geom_line(linewidth = 0.55) +
   annotate('point', x = op_q, y = op_K, shape = 8, size = 2.6, stroke = 0.9,
            colour = '#1a1a1a') +
-  annotate('text', x = op_q * 1.5, y = op_K - 0.18, hjust = 0, vjust = 1,
-           family = 'TeX Gyre Termes', size = 2.8, colour = '#1a1a1a',
-           label = 'operating point\nq = 0.00272, M = 201\nK >= 2') +
+  # All contours stay below K = 4 for q <= 0.03, so the upper-left region of
+  # the panel is empty; the annotation lives there and crosses no curve.
+  annotate('text', x = 1.1e-4, y = 12, hjust = 0, vjust = 0.5,
+           family = 'TeX Gyre Termes', size = 2.6, colour = '#1a1a1a',
+           label = 'operating point (star): q = 0.00272, M = 201 -> K >= 2') +
   scale_x_log10(breaks = c(1e-4, 1e-3, 1e-2, 1e-1, 0.5),
                 labels = c('1e-4', '1e-3', '0.01', '0.1', '0.5')) +
   scale_y_log10(breaks = c(1, 2, 3, 5, 10, 20), limits = c(0.9, 22)) +
   scale_colour_manual(values = pal, name = NULL) +
   scale_linetype_manual(values = c('solid', '42', '13'), name = NULL) +
-  guides(colour = guide_legend(order = 1), linetype = guide_legend(order = 2)) +
+  # Six keys do not fit one row at panel width: stack the alpha row over the
+  # M row.
+  guides(colour = guide_legend(order = 1, nrow = 1),
+         linetype = guide_legend(order = 2, nrow = 1)) +
   labs(x = 'per-checkpoint exceedance probability q',
        y = 'required sustained-run length K',
-       title = '(a) K-selection nomogram') +
-  theme_paper()
+       title = 'K-selection nomogram') +
+  theme_paper() +
+  theme(legend.box = 'vertical', legend.spacing.y = unit(0, 'pt'),
+        legend.margin = margin(0, 0, 0, 0), legend.key.height = unit(8, 'pt'))
 
 # (b) observed vs null-predicted false fires on three corpora: the instrument
 #     predicts the false-positive count BEFORE any correction is applied
@@ -123,8 +130,10 @@ p_b <- ggplot(cmp_long, aes(corpus, val, fill = qty)) +
             colour = '#1a1a1a', show.legend = FALSE) +
   scale_fill_manual(values = c(observed = '#0072B2', `null-predicted` = '#999999'),
                     name = NULL) +
+  # headroom so the tallest bar label (42.0) is not clipped at the panel top
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
   labs(x = NULL, y = 'single-crossing false fires',
-       title = '(b) Observed vs predicted (3 corpora)') +
+       title = 'Observed vs predicted (3 corpora)') +
   theme_paper() +
   theme(  axis.text.x = element_text(size = rel(0.74), angle = 0, hjust = 0.5, lineheight = 0.85),
         legend.position = 'top')
@@ -138,8 +147,10 @@ cau <- data.frame(
                  levels = c('pooled q -> K = 3', 'per-run mixture -> K = 5')),
   fp = c(agg$sustain3_0p7, agg$sustain5_0p7),
   budget = 45 * 0.05)
+# The budget label sits one text height above the dashed budget line so it
+# clears the "1/45" bar label that geom_text draws just above the K = 5 bar.
 txt_budget <- data.frame(route = factor('per-run mixture -> K = 5', levels = levels(cau$route)),
-                         fp = 45 * 0.05,
+                         fp = 45 * 0.05 + 1.9,
                          lab = 'budget (0.05 x 45 = 2.25)')
 txt_over <- data.frame(route = factor('pooled q -> K = 3', levels = levels(cau$route)),
                        fp = agg$sustain3_0p7 + 1.6,
@@ -156,7 +167,7 @@ p_c <- ggplot(cau, aes(route, fp)) +
             colour = '#b91c1c') +
   coord_cartesian(ylim = c(0, agg$sustain3_0p7 * 1.25)) +
   labs(x = NULL, y = 'false-positive runs',
-       title = '(c) Pooled-q cautionary example') +
+       title = 'Pooled-q cautionary example') +
   theme_paper() +
   theme(axis.text.x = element_text(size = rel(0.74)))
 
@@ -177,17 +188,19 @@ p_d <- ggplot(trad_long, aes(K, val, colour = qty, group = qty)) +
   scale_colour_manual(values = c('suppression factor (x)' = '#0072B2',
                                  'added latency (checkpoints)' = '#D55E00'),
                       name = NULL) +
+  # Two legend rows: side by side the two long keys overrun the panel's right
+  # edge and the second one is clipped.
+  guides(colour = guide_legend(nrow = 2)) +
   annotate('point', x = 2, y = 286, shape = 8, size = 2.6, stroke = 0.9,
            colour = '#1a1a1a') +
-  annotate('text', x = 2.25, y = 286, label = '286x at the\noperating point',
-           hjust = 0, size = 2.6, colour = 'black', lineheight = 0.9) +
+  # The caption sits in the empty upper-left region above the suppression
+  # line (which is still below 1e3 at K <= 2.5), so it crosses neither series.
+  annotate('text', x = 1.0, y = 1e10, label = '286x at the\noperating point (K = 2)',
+           hjust = 0, vjust = 0.5, size = 2.6, colour = 'black', lineheight = 0.9) +
   labs(x = 'sustained-run length K', y = 'value (log scale)',
-       title = '(d) Suppression vs latency tradeoff') +
+       title = 'Suppression vs latency tradeoff') +
   theme_paper() +
-  # Moving the legend to the right keeps it clear of the title on the tikz
-  # tier, where the title sits inside the plot box and the top-legend block
-  # drops into the title row on narrow panels.
-  theme(legend.position = 'right')
+  theme(legend.position = 'top')
 
 library(patchwork)
 save_png(compose_E2_four_panel(list(p, p_b, p_c, p_d), 'E2_nomogram', 7.2, 5.4, root), 'E2_nomogram', w = 7.2, h = 5.4)

@@ -191,8 +191,12 @@ make_e2_panel <- function(sup_val, panel_title, show_thresh_lab=FALSE) {
     theme_paper(9)
 }
 sup_vals <- sort(unique(as.numeric(as.character(e2_df$support))))
-pE2a <- make_e2_panel(as.factor(sup_vals[1]), paste0('(a) Support = ', sup_vals[1]), show_thresh_lab=TRUE)
-pE2b <- make_e2_panel(as.factor(sup_vals[2]), paste0('(b) Support = ', sup_vals[2]))
+# Panel letters come from compose_E2_four_panel (bold plot.tag); titles are
+# descriptive only. (a) and (b) share one metric legend, shown under (a).
+# The dashed 0.8 line is named in the caption ("0.8 fit threshold (dashed
+# line)"); an in-panel label collides with the seed-5 bar, so none is drawn.
+pE2a <- make_e2_panel(as.factor(sup_vals[1]), paste0('Support = ', sup_vals[1]), show_thresh_lab=FALSE)
+pE2b <- make_e2_panel(as.factor(sup_vals[2]), paste0('Support = ', sup_vals[2])) + theme(legend.position='none')
 # (c) support-fit vs fresh-MRP gap per seed: fitting labelled support is not
 #     TD emergence (the margin is the finding)
 e2_wide <- e2_df %>% pivot_wider(names_from = metric, values_from = acc)
@@ -201,7 +205,7 @@ pE2c <- ggplot(e2_wide, aes(seed, `finite support` - `fresh MRP`, fill = `finite
   scale_fill_manual(values = c('TRUE' = '#5b21b6', 'FALSE' = '#CC79A7')) +
   facet_wrap(~ support, nrow = 1) +
   scale_y_continuous(labels = percent) +
-  labs(title = '(c) Support-fit margin over fresh MRP', x = 'seed', y = 'accuracy margin') +
+  labs(title = 'Support-fit margin over fresh MRP', x = 'seed', y = 'accuracy margin') +
   theme_paper(9)
 # (d) fit-threshold tally: support-fit >= 0.8 in most seeds, >= 0.9 in none —
 #     a calibration boundary, not a solved reference
@@ -217,8 +221,8 @@ pE2d <- ggplot(e2_tally_l, aes(thr, frac, fill = thr)) +
   scale_fill_manual(values = c('>= 0.8' = '#5b21b6', '>= 0.9' = '#CC79A7')) +
   scale_y_continuous(labels = percent, limits = c(0, 1),
                      expand = expansion(mult = c(0.05, 0.12))) +
-  labs(title = '(d) Support-fit threshold tally', x = NULL, y = 'fraction of seeds') +
+  labs(title = 'Support-fit threshold tally', x = NULL, y = 'fraction of seeds') +
   theme_paper(9)
 pE2 <- compose_E2_four_panel(list(pE2a, pE2b, pE2c, pE2d),
-                             'E2_supervised_fit', 7.2, 5.4, root = getwd())
-save_both(pE2, 'E2_supervised_fit', 7.2, 5.4)
+                             'E2_supervised_fit', 6.5, 4.88, root = getwd())
+save_both(pE2, 'E2_supervised_fit', 6.5, 4.88)

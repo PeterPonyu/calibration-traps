@@ -112,23 +112,24 @@ make_e2_case <- function() {
     geom_point(data = cross, colour = '#b91c1c', size = 2.4, shape = 1, stroke = 0.9) +
     # the step-150 peak, the first crossing
     geom_point(data = peak_row, colour = '#D55E00', size = 3.4, shape = 18) +
-    annotate('text', x = peak_row$step + 350, y = peak_row$val_acc + 0.018,
+    # In-panel text is kept to the two numbers the caption quotes (peak and
+    # final value); the threshold line, the plateau band and the chance line
+    # are named in the caption and read off the y axis. Both labels are plain
+    # text (no frame, no background box) placed in empty regions: the peak
+    # label above the 0.8 line, the final value under the trace at the right.
+    annotate('text', x = peak_row$step + 350, y = peak_row$val_acc + 0.022,
              label = sprintf('peak %.3f (step %d)', peak_row$val_acc, peak_row$step),
              hjust = 0, size = 2.9, colour = 'black') +
-    annotate('text', x = 3000, y = thr + 0.018,
-             label = 'detector threshold 0.8', size = 2.9, colour = 'black', hjust = 0) +
-    annotate('text', x = 3000, y = chance - 0.115,
-             label = 'chance 0.5625 (+/- 1 SE)', size = 2.9, colour = 'black', hjust = 0) +
-    annotate('label', x = final_row$step, y = final_row$val_acc - 0.045,
-             label = sprintf('final %.4f', final_row$val_acc), size = 2.9, colour = '#1a1a1a',
-             hjust = 1, fill = 'white', label.size = 0,
-             label.padding = unit(0.07, 'lines')) +
+    annotate('text', x = final_row$step, y = 0.345,
+             label = sprintf('final %.4f (step %s)', final_row$val_acc,
+                             format(final_row$step, big.mark = ',')),
+             hjust = 1, size = 2.9, colour = 'black') +
     scale_x_continuous(labels = comma_format(), breaks = seq(0, 10000, 2000),
                        expand = expansion(mult = c(0.02, 0.06))) +
     scale_y_continuous(labels = percent_format(accuracy = 1),
                        limits = c(0.3, 0.95), breaks = seq(0.3, 0.9, 0.1)) +
     labs(
-      title = '(a) Validation accuracy vs training step (detector thresholds)',
+      title = 'Validation accuracy vs training step (detector thresholds)',
       x     = 'training step',
       y     = 'validation accuracy'
     ) +
@@ -146,7 +147,7 @@ make_e2_case <- function() {
     geom_point(data = zwin[zwin$val_acc >= thr, ], colour = '#b91c1c', size = 2.4,
                shape = 1, stroke = 0.9) +
     scale_y_continuous(labels = percent_format(accuracy = 1)) +
-    labs(title = '(b) Zoom: the firing is a transient',
+    labs(title = 'Zoom: the firing is a transient',
          x = 'training step', y = 'validation accuracy') +
     theme_paper(10)
 
@@ -167,7 +168,7 @@ make_e2_case <- function() {
     geom_col(fill = '#0072B2', width = 0.5) +
     geom_text(aes(label = sprintf('%d', round(y))), vjust = -0.4, size = 3,
               colour = '#1a1a1a') +
-    labs(title = sprintf('(c) Longest run at the bar (q = %.4f)', q_hat),
+    labs(title = sprintf('Longest run at the bar (q = %.4f)', q_hat),
          x = NULL, y = 'Consecutive checkpoints >= threshold') +
     theme_paper(10)
 
@@ -183,7 +184,7 @@ make_e2_case <- function() {
     geom_text(aes(label = ifelse(fires, 'fires', 'silent')), vjust = -0.4, size = 3,
               colour = '#1a1a1a') +
     coord_cartesian(ylim = c(0, 1.25)) +
-    labs(title = '(d) Sustained-K rejects the false positive',
+    labs(title = 'Sustained-K rejects the false positive',
          x = NULL, y = 'Detector fires?') +
     theme_paper(10)
 
@@ -254,7 +255,7 @@ make_e2_curriculum <- function() {
     coord_cartesian(ylim = c(1550, 2100)) +
     scale_y_continuous(breaks = seq(1600, 2000, 100)) +
     labs(
-      title = '(a) Induction emergence step by data ordering and optimizer',
+      title = 'Induction emergence step by data ordering and optimizer',
       x     = 'data ordering',
       y     = 'emergence step'
     ) +
@@ -270,7 +271,7 @@ make_e2_curriculum <- function() {
                size = 1.6, alpha = 0.7) +
     scale_colour_manual(values = pal2, labels = c(adamw = 'AdamW', sgdm = 'SGDM')) +
     coord_cartesian(ylim = c(1550, 2100)) +
-    labs(title = '(b) Per-seed emergence steps',
+    labs(title = 'Per-seed emergence steps',
          x = 'data ordering', y = 'emergence step') +
     theme_paper(10) +
     theme(legend.position = 'none')
@@ -289,7 +290,9 @@ make_e2_curriculum <- function() {
               position = position_dodge(width = 0.6), vjust = -0.4, size = 2.7,
               colour = '#1a1a1a', show.legend = FALSE) +
     scale_fill_manual(values = pal2, labels = c(adamw = 'AdamW', sgdm = 'SGDM')) +
-    labs(title = '(c) Delta vs iid baseline (no compression)',
+    # headroom so the tallest bar's "+120" label clears the panel top
+    scale_y_continuous(expand = expansion(mult = c(0.05, 0.15))) +
+    labs(title = 'Delta vs iid baseline (no compression)',
          x = 'data ordering', y = 'delta emergence step') +
     theme_paper(10) +
     theme(legend.position = 'top')
@@ -307,7 +310,7 @@ make_e2_curriculum <- function() {
     geom_point(size = 2.2, position = position_dodge(width = 0.3)) +
     facet_wrap(~ family, nrow = 1) +
     scale_colour_manual(values = pal2, labels = c(adamw = 'AdamW', sgdm = 'SGDM')) +
-    labs(title = '(d) Family-robustness (120-run grid)',
+    labs(title = 'Family-robustness (120-run grid)',
          x = 'data ordering', y = 'emergence step') +
     theme_paper(10) +
     theme(axis.text.x = element_text(angle = 20, hjust = 1, size = 7.5),
@@ -504,18 +507,9 @@ make_e2_grid <- function() {
     theme(legend.position = 'top',
           axis.text.x = element_text(size = 10))
 
-  # ---- compose with patchwork tag system ----
-  comp <- (pA / pB / pC) +
-    plot_annotation(
-      tag_levels = 'a',
-      tag_prefix = '(',
-      tag_suffix = ')'
-    ) &
-    theme_paper(11) &
-    theme(
-      plot.tag          = element_text(face = 'bold', size = 10),
-      plot.tag.position = 'topleft'
-    )
+  # ---- compose: same single bold (a)-(c) layer as the four-panel figures ----
+  comp <- with_E2_panel_tags((pA / pB / pC) & theme_paper(11),
+                             plot_margin = margin(16, 8, 6, 12))
 
   save_both(comp, 'E2_grid', w = 6.5, h = 7.0)
 }
@@ -559,9 +553,12 @@ make_e2_positive_rescue <- function() {
     geom_hline(yintercept = 0.7,  linetype = '33',     colour = '#047857', linewidth = 0.55) +
     geom_text(aes(label = paste0('n=', n_cells)),
               vjust = 1.3, size = 3.0, colour = 'white') +
-    annotate('text', x = 0.55, y = 0.818, label = 'positive (0.8)',
+    # Bars top out at 0.71, so both threshold labels go in the clear band
+    # between the bar tops and the panel top: one above the 0.8 line, one in
+    # the gap between the 0.7 and 0.8 lines.
+    annotate('text', x = 0.55, y = 0.85, label = 'positive (0.8)',
              size = 2.6, colour = 'black', hjust = 0) +
-    annotate('text', x = 0.55, y = 0.682, label = 'near-positive (0.7)',
+    annotate('text', x = 0.55, y = 0.75, label = 'near-positive (0.7)',
              size = 2.6, colour = 'black', hjust = 0) +
     scale_fill_manual(values = kind_pal) +
     scale_y_continuous(labels = percent_format(accuracy = 1)) +

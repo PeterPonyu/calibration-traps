@@ -1,0 +1,70 @@
+% Hand-authored schematic (Figure 1, paper E2): calibration traps in
+% emergence detection and the sustained-criterion instrument.
+% Primary chain is the pre-registered tau=0.7 bar (42/45 -> 1/45 at K=5),
+% matching the abstract; the tau=0.8 illustrative chain is noted secondarily.
+\definecolor{schemeblue}{RGB}{0,114,178}%
+\definecolor{schemeverm}{RGB}{213,94,0}%
+\definecolor{schemegreen}{RGB}{0,158,115}%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=2.2mm]},
+  box/.style={rounded corners=2.5pt, draw=#1, thick, fill=#1!8,
+              text width=4.2cm, align=center, inner sep=5pt},
+  val/.style={rounded corners=2pt, draw=#1, fill=#1!6,
+              text width=4.35cm, align=left, inner sep=4.5pt},
+  verdict/.style={rounded corners=3pt, draw=black!75, very thick, fill=black!3,
+                  text width=7.4cm, align=center, inner sep=6pt},
+  arr/.style={->, black!60, thick},
+]
+% ---------- left: the trap, drawn literally ----------
+\begin{scope}[shift={(-0.2,1.0)}]
+  \draw[->, black!60] (-1.9,-0.9) -- (2.0,-0.9) node[below left, font=\scriptsize]{checkpoints ($M=201$)};
+  \draw[->, black!60] (-1.9,-0.9) -- (-1.9,0.9);
+  \draw[dashed, schemeverm, thick] (-1.9,0.15) -- (1.9,0.15)
+     node[right, font=\scriptsize, black]{$\tau{=}0.7$};
+  \draw[schemeblue, thick]
+    plot[smooth, tension=0.8] coordinates
+    {(-1.8,-0.45) (-1.55,0.30) (-1.3,-0.30) (-1.0,-0.50) (-0.7,-0.15)
+     (-0.4,0.32) (-0.15,0.24) (0.1,-0.35) (0.4,-0.20) (0.7,-0.48)
+     (1.0,0.28) (1.3,-0.25) (1.55,-0.42) (1.8,-0.15)};
+  \fill[schemeverm] (-1.55,0.30) circle (1.6pt);
+  \fill[schemeverm] (-0.4,0.32) circle (1.6pt);
+  \fill[schemeverm] (-0.15,0.24) circle (1.6pt);
+  \fill[schemeverm] (1.0,0.28) circle (1.6pt);
+  \node[font=\scriptsize, schemeverm, align=center] at (0.35,0.92)
+    {isolated crossings; longest run $=2$};
+\end{scope}
+\node[align=center, text width=4.3cm] at (-0.2,-1.0)
+  {\textbf{Pure-noise evaluation trace}\\ (chance-level in-context TD; the
+   task does not train in-budget)};
+
+% ---------- middle: the two detectors ----------
+\node[box=schemeverm] (single) at (5.1,1.35)
+  {\textbf{Single-crossing detector}\\ ``emerged'' if any checkpoint
+   $\geq\tau$\\[1pt] fires on noise: $42/45$ runs};
+\node[box=schemegreen] (sust) at (5.1,-1.35)
+  {\textbf{Sustained-$K$ criterion}\\ $K$ consecutive checkpoints
+   $\geq\tau$, $K$ from a preflight nomogram\\[1pt] noise: $1/45$ at $K{=}5$
+   (${\sim}42\times$ reduction)};
+\draw[arr] (2.0,0.7) -- (single.west);
+\draw[arr] (2.0,-0.3) -- (sust.west);
+
+% ---------- right: the validation triple ----------
+\node[val=schemegreen] (vnoise) at (10.55,1.9)
+  {\textbf{Noise:} the per-run mixture reproduces the whole sustained-$K$
+   ladder to within $1.5$ of $45$ runs ($42$ vs $40.6$ single; $1$ vs $1.5$
+   at $K{=}5$)};
+\node[val=schemeblue] (vreal) at (10.55,0.35)
+  {\textbf{Real transitions:} $90/90$ induction emergences detected;
+   sustaining costs zero latency};
+\node[val=schemeverm] (vdrift) at (10.55,-1.25)
+  {\textbf{Baseline drift:} partial learning re-inflates $q$; the nomogram
+   re-reads $K$ upward and calibration holds};
+\foreach \t in {vnoise,vreal,vdrift}{\draw[arr] (sust.east) -- (\t.west);}
+
+% ---------- verdict ----------
+\node[verdict, text width=12.6cm] (v) at (5.15,-3.35)
+  {\textbf{Emergence-timing claims need a calibrated detector:} threshold
+   crossings alone manufacture emergence out of evaluation noise};
+\draw[arr, very thick, black!75] (sust.south) -- (sust.south |- v.north);
+\end{tikzpicture}

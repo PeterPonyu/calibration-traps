@@ -1,0 +1,105 @@
+run gamma0p0_ns4_T16_s100.jsonl device=cuda
+  done gamma0p0_ns4_T16_s100.jsonl: final=0.969 late=0.848 max=0.969 L=42 K5=True (12.24 min)
+run gamma0p0_ns4_T16_s101.jsonl device=cuda   done gamma0p0_ns4_T16_s101.jsonl: final=0.438 late=0.375 max=0.625 L=0 K5=False (11.39 min)
+run gamma0p0_ns4_T16_s102.jsonl device=cuda   done gamma0p0_ns4_T16_s102.jsonl: final=0.844 late=0.845 max=0.969 L=71 K5=True (11.59 min)
+run gamma0p0_ns4_T16_s103.jsonl device=cuda   done gamma0p0_ns4_T16_s103.jsonl: final=0.812 late=0.802 max=0.906 L=40 K5=True (9.88 min)
+run gamma0p0_ns4_T16_s104.jsonl device=cuda   done gamma0p0_ns4_T16_s104.jsonl: final=0.781 late=0.834 max=0.969 L=66 K5=True (5.91 min)
+{
+  "protocol": "E-B2 2026-09-08",
+  "n": 5,
+  "median_late_mean": 0.833984375,
+  "success": true,
+  "summaries": [
+    {
+      "protocol": "E-B2 2026-09-08",
+      "gamma": 0.0,
+      "n_states": 4,
+      "T": 16,
+      "steps": 20000,
+      "seed": 100,
+      "device": "cuda",
+      "final_val_acc": 0.96875,
+      "max_val_acc": 0.96875,
+      "late_mean": 0.8484375,
+      "early_mean": 0.332421875,
+      "L_0p7": 42,
+      "single_0p7": true,
+      "sustain5_0p7": true,
+      "emergence_step": 15750,
+      "elapsed_min": 12.24
+    },
+    {
+      "protocol": "E-B2 2026-09-08",
+      "gamma": 0.0,
+      "n_states": 4,
+      "T": 16,
+      "steps": 20000,
+      "seed": 101,
+      "device": "cuda",
+      "final_val_acc": 0.4375,
+      "max_val_acc": 0.625,
+      "late_mean": 0.374609375,
+      "early_mean": 0.338671875,
+      "L_0p7": 0,
+      "single_0p7": false,
+      "sustain5_0p7": false,
+      "emergence_step": null,
+      "elapsed_min": 11.39
+    },
+    {
+      "protocol": "E-B2 2026-09-08",
+      "gamma": 0.0,
+      "n_states": 4,
+      "T": 16,
+      "steps": 20000,
+      "seed": 102,
+      "device": "cuda",
+      "final_val_acc": 0.84375,
+      "max_val_acc": 0.96875,
+      "late_mean": 0.84453125,
+      "early_mean": 0.333984375,
+      "L_0p7": 71,
+      "single_0p7": true,
+      "sustain5_0p7": true,
+      "emergence_step": 8300,
+      "elapsed_min": 11.59
+    },
+    {
+      "protocol": "E-B2 2026-09-08",
+      "gamma": 0.0,
+      "n_states": 4,
+      "T": 16,
+      "steps": 20000,
+      "seed": 103,
+      "device": "cuda",
+      "final_val_acc": 0.8125,
+      "max_val_acc": 0.90625,
+      "late_mean": 0.8015625,
+      "early_mean": 0.3578125,
+      "L_0p7": 40,
+      "single_0p7": true,
+      "sustain5_0p7": true,
+      "emergence_step": 9350,
+      "elapsed_min": 9.88
+    },
+    {
+      "protocol": "E-B2 2026-09-08",
+      "gamma": 0.0,
+      "n_states": 4,
+      "T": 16,
+      "steps": 20000,
+      "seed": 104,
+      "device": "cuda",
+      "final_val_acc": 0.78125,
+      "max_val_acc": 0.96875,
+      "late_mean": 0.833984375,
+      "early_mean": 0.342578125,
+      "L_0p7": 66,
+      "single_0p7": true,
+      "sustain5_0p7": true,
+      "emergence_step": 10100,
+      "elapsed_min": 5.91
+    }
+  ]
+}
+H-B2 PASS median_late=0.833984375

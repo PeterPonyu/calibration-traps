@@ -1,6 +1,6 @@
 {
-  "title": "Testbed-calibration traps in small-scale emergence science: two pre-registered negatives",
-  "description": "Code and result logs for two pre-registered emergence negatives and the calibration diagnostics that prevent them. Code is MIT; result logs CC-BY-4.0. Figure/manuscript sources not included; large standard datasets not bundled.",
+  "title": "Calibration Traps: code and data for a preflight instrument for threshold-crossing emergence detectors",
+  "description": "Reproducibility archive for a preflight instrument for threshold-crossing emergence detectors: experiment runners, per-cell result logs, exact run and scan-statistics analyses, the BIG-Bench adjudication table, public-checkpoint audit code, figure generators, and article LaTeX sources. Code is licensed under MIT; result logs and figures under CC BY 4.0. Large standard datasets and the raw BIG-Bench and Pythia releases are not bundled and must be obtained from their original publishers.\n\nVersion 1.7.0 adds the closing validation experiments recorded on 2026-09-08: held-out K-selection on the 45-run temporal-difference grid, rescoring of the existing gamma=0 lookup arm, and a five-seed trained solved-reference lookup cell. It also includes the shared transformer, optimizer, and Walsh modules imported by the training runners, and the hand-authored diagram source. The in-house experiments use synthetic data.\n\nThe archive is built from the v1.7.0 Git tag. This record supersedes the older code-only descriptions: article and figure sources are included in this version.",
   "upload_type": "dataset",
   "access_right": "open",
   "license": "MIT",
@@ -17,5 +17,14 @@
     "negative results",
     "in-context learning",
     "reproducibility"
+  ],
+  "version": "1.7.0",
+  "publication_date": "2026-09-09",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/PeterPonyu/calibration-traps/tree/v1.7.0",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
   ]
 }
