@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/PeterPonyu/architecture-staircase/papers/FIGURE-INDEX.schema.json",
-  "title": "Paper warehouse FIGURE-INDEX",
+  "$id": "https://raw.githubusercontent.com/PeterPonyu/calibration-traps/main/papers/FIGURE-INDEX.schema.json",
+  "title": "Figure index",
   "type": "object",
   "required": ["paper_id", "github", "zenodo_concept_doi", "pipeline", "figures"],
   "properties": {

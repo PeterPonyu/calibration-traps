@@ -62,7 +62,7 @@ export function Console({ science }: { science: ScienceView }) {
       <header className="identity">
         <div className="brand">CALIBRATION TRAPS</div>
         <div className="role">PREFLIGHT INSTRUMENT</div>
-        <div className="hold">HOLD / NOT LIVE INFERENCE</div>
+        <div className="hold">Stored results, no live inference</div>
       </header>
 
       <main className="panes" id="module-nomogram" hidden={module !== "nomogram"}>
