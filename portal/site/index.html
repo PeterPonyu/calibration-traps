@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="theme.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calibration traps: how many passes in a row?</title>
+<meta name="description" content="A nomogram for threshold detectors. Set the looks, the chance per look and the risk you accept, and read how many passes in a row to ask for.">
+<link rel="canonical" href="https://peterponyu.github.io/calibration-traps/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Calibration traps">
+<meta property="og:title" content="Calibration traps: how many passes in a row?">
+<meta property="og:description" content="Look at a training run often enough and noise passes your threshold too. A working nomogram says how many passes in a row to ask for.">
+<meta property="og:url" content="https://peterponyu.github.io/calibration-traps/">
+<meta property="og:image" content="https://peterponyu.github.io/calibration-traps/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A nomogram with three scales and one straight line that meets the right scale at 4.72, rounded up to 5.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#edf2f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a2033" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/chart-sans-semibold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/stix-two-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="chart.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the chart</a>
+<header class="top">
+  <a class="name" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="k" d="M7 4v24M25 4v24M7 23 25 4"/><path class="r" d="M3 15.5 29 11"/></svg>Calibration traps</a>
+  <nav aria-label="On this page">
+    <a href="#why">Why a run</a>
+    <a href="#study">The study</a>
+    <a href="#again">Run it again</a>
+    <a href="https://peterponyu.github.io/">Zeyu Fu</a>
+  </nav>
+  <button class="mode" type="button" data-theme-toggle aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+</header>
+
+<main id="main">
+<section class="sheet" id="nomogram" aria-labelledby="h1">
+  <div class="left">
+    <div class="chart" id="chart" role="group" aria-label="Nomogram with four handles. The same values can be typed in the table beside it."></div>
+    <noscript><p class="legend">The chart is drawn by a script. Without it, use the rule: <i>K</i> ≥ (ln <i>M</i> − ln <i>α</i>) / ln(1/<i>q</i>), rounded up.</p></noscript>
+    <p class="legend"><span><span class="ring" aria-hidden="true"></span>Drag a ring or use the arrow keys: that is what you set.</span> <span><span class="ring k" aria-hidden="true"></span>The straight line gives <i>K</i>. Pull this end, or type a <i>K</i>, to get the <i>q</i> it allows.</span> <button type="button" class="link" id="print">Print this sheet</button></p>
+  </div>
+  <div class="right">
+    <div class="intro">
+      <h1 id="h1">How many passes in a row?</h1>
+      <p>You compare a score with a threshold at every checkpoint of a training run. Look often enough and noise passes it too. So wait for several passes in a row. The chart says how many.</p>
+    </div>
+    <form class="block" id="block" autocomplete="off" onsubmit="return false">
+      <div class="row"><label for="fM"><i>M</i><span>Looks at the run<small>scan length</small></span></label><span class="field"><input id="fM" type="number" inputmode="numeric" min="1" max="100000" step="1" value="100"></span></div>
+      <div class="row"><label for="fq"><i>q</i><span>Chance that noise passes a look<small>exceedance rate</small></span></label><span class="field"><input id="fq" type="number" inputmode="decimal" min="0.1" max="95" step="any" value="20"><span>%</span></span></div>
+      <div class="row"><label for="fa"><i>α</i><span>False alarms you accept<small>false-positive budget</small></span></label><span class="field"><input id="fa" type="number" inputmode="decimal" min="0.1" max="50" step="any" value="5"><span>%</span></span></div>
+      <div class="row out"><label for="fK"><i>K</i><span>Passes in a row to ask for<small>run length</small></span></label><span class="field"><input id="fK" type="number" inputmode="numeric" min="1" max="60" step="1" value="5"></span></div>
+      <div class="answer" id="answer"><p><strong>Ask for 5 passes in a row.</strong> With 100 looks and a chance of 20 % per look, noise then raises a false alarm in at most 3.2 % of runs. The rule gives 4.72, rounded up.</p></div>
+    </form>
+  </div>
+</section>
+
+<section class="why" id="why" aria-labelledby="h-why">
+  <div class="text">
+    <h2 id="h-why">Why one pass is not enough</h2>
+    <p>These are runs of pure noise. Every mark is a look that passed the threshold by chance. Move the slider: how many passes in a row do you ask for before you call it a signal?</p>
+    <div class="slide">
+      <label for="ask">Passes in a row</label>
+      <input id="ask" type="range" min="1" max="10" step="1" value="3">
+      <output id="askOut" for="ask">3</output>
+    </div>
+    <p id="count" aria-live="polite"></p>
+    <p><button type="button" class="link" id="redraw">Draw 24 new runs</button></p>
+  </div>
+  <figure class="noise">
+    <div id="raster" role="img" aria-label="24 rows of random marks; runs of marks that are long enough are red."></div>
+    <figcaption id="rasterCap">24 runs of pure noise, 100 looks each. Random marks made by your browser with the <i>q</i> of the chart, not data from the study.</figcaption>
+  </figure>
+
+  <div class="text">
+    <h3>What each extra pass buys</h3>
+    <p>For independent looks the chance of a false alarm can be computed exactly. It falls by about a factor of 1/<i>q</i> with every pass you add.</p>
+  </div>
+  <figure class="bars">
+    <div id="bars" role="img" aria-label="Chance of a false alarm for one to ten passes in a row."></div>
+    <figcaption>Chance that a run of pure noise shows <i>K</i> passes in a row at least once, for the <i>M</i> and <i>q</i> of the chart. Computed, looks taken as independent.</figcaption>
+  </figure>
+
+  <div class="text">
+    <h3>Where the rule comes from</h3>
+    <p><i>K</i> passes in a row have the chance <i>q</i><sup><i>K</i></sup>. A run with <i>M</i> looks has at most <i>M</i> places where such a series can start. So a false alarm has at most the chance <i>M</i> · <i>q</i><sup><i>K</i></sup>. Keep this at or under <i>α</i> and solve for <i>K</i>.</p>
+  </div>
+  <div class="formula" role="math" aria-label="M times q to the power K is at most alpha. So K times the logarithm of one over q is at least the logarithm of M minus the logarithm of alpha. So K is at least the logarithm of M minus the logarithm of alpha, divided by the logarithm of one over q.">
+    <span><i>M</i> · <i>q</i><sup><i>K</i></sup></span><span>≤</span><span><i>α</i></span>
+    <span><i>K</i> ln(1/<i>q</i>)</span><span>≥</span><span>ln <i>M</i> − ln <i>α</i></span>
+    <span><i>K</i></span><span>≥</span><span><span class="frac"><span>ln <i>M</i> − ln <i>α</i></span><span>ln(1/<i>q</i>)</span></span></span>
+  </div>
+</section>
+
+<section class="study" id="study" aria-labelledby="h-study">
+  <div class="text wide">
+    <h2 id="h-study">What the study asks</h2>
+    <p>The study tests this rule on stored training runs: a grid of small transformers trained with temporal-difference learning, and the BIG-Bench tasks. Each line names a drawing and the question behind it.</p>
+  </div>
+  <div class="parts">
+    <section id="choosing-k"><h3>Choosing <i>K</i></h3><dl>
+      <div><dt><i>K</i> nomogram</dt><dd>What K does the nomogram prescribe?</dd></div>
+      <div><dt>Calibration check</dt><dd>Do predicted and observed false positives agree?</dd></div>
+      <div><dt>Pooled-q caution</dt><dd>Why does the pooled-q shortcut fail at 14 of 45?</dd></div>
+      <div><dt>Power and latency</dt><dd>What power-latency tradeoff follows from K?</dd></div></dl></section>
+    <section id="scan"><h3>Scan</h3><dl>
+      <div><dt>Validation grid</dt><dd>What validation accuracy is reached on the grid?</dd></div>
+      <div><dt>Single crossings</dt><dd>Where do single crossings occur?</dd></div>
+      <div><dt>Ladder of <i>K</i></dt><dd>What remains under sustained K?</dd></div>
+      <div><dt>Mixture calibration</dt><dd>Does the per-run mixture predict observed counts?</dd></div></dl></section>
+    <section id="budget"><h3>Training budget</h3><dl>
+      <div><dt>Budget grid</dt><dd>What accuracy is reached over horizon and budget?</dd></div>
+      <div><dt>Horizon</dt><dd>How does performance vary by horizon?</dd></div>
+      <div><dt>Ladder of <i>γ</i></dt><dd>How does gamma change crossing frequency?</dd></div>
+      <div><dt>More budget</dt><dd>Does fourfold or eightfold budget rescue learning?</dd></div></dl></section>
+    <section id="false-positive"><h3>One false positive</h3><dl>
+      <div><dt>Trajectory</dt><dd>What trajectory creates a representative false positive?</dd></div>
+      <div><dt>Clustering</dt><dd>How are exceedances clustered in time?</dd></div>
+      <div><dt>Geometric null</dt><dd>Does the geometric null explain the run length?</dd></div>
+      <div><dt>Rejection</dt><dd>Does sustained K reject the case?</dd></div></dl></section>
+    <section id="big-bench"><h3>BIG-Bench as positive control</h3><dl>
+      <div><dt>Trajectories</dt><dd>What trajectories form the positive control?</dd></div>
+      <div><dt>Onset by seed</dt><dd>How variable is onset across seeds?</dd></div>
+      <div><dt>Latency</dt><dd>What latency does sustained K add?</dd></div>
+      <div><dt>Audit</dt><dd>Does the detector retain all ninety transitions?</dd></div></dl></section>
+    <section id="testbed"><h3>Testbed</h3><dl>
+      <div><dt>Support labels</dt><dd>Can the transformer fit support labels?</dd></div>
+      <div><dt>Fresh MRP</dt><dd>How does fresh-MRP performance compare?</dd></div>
+      <div><dt>Same transformer</dt><dd>Does the same-transformer control learn the supervised task?</dd></div>
+      <div><dt>Two skills</dt><dd>What separates classification fit from TD emergence?</dd></div></dl></section>
+    <section id="early"><h3>Early diagnostics</h3><dl>
+      <div><dt>First window</dt><dd>What early-window diagnostics predict the route?</dd></div>
+      <div><dt>Tier A</dt><dd>What AUROC appears on tier A?</dd></div>
+      <div><dt>Second window</dt><dd>Does the conclusion survive a second early window?</dd></div>
+      <div><dt>Pure noise</dt><dd>What happens in the config-share-zero regime?</dd></div></dl></section>
+    <aside><h3>Words</h3><p><b>Exceedance:</b> a look at which the score is above the threshold. <b>Sustained <i>K</i>:</b> the rule on this page. <b>MRP:</b> Markov reward process. <b>TD:</b> temporal-difference learning. <b><i>γ</i></b> (gamma): the discount factor. <b>AUROC:</b> area under the ROC curve.</p></aside>
+  </div>
+</section>
+
+<section class="again" id="again" aria-labelledby="h-again">
+  <div class="text">
+    <h2 id="h-again">Run it again</h2>
+    <p>Clone the repository, run one of the seeded experiment scripts and compare with the committed log of the same seed. The archive holds the files of each version.</p>
+  </div>
+  <pre tabindex="0" aria-label="Commands"><code>git clone https://github.com/PeterPonyu/calibration-traps
+cd calibration-traps
+python experiments/&lt;study&gt;/run_*.py</code></pre>
+  <dl class="facts">
+    <div><dt>Code</dt><dd><a href="https://github.com/PeterPonyu/calibration-traps">github.com/PeterPonyu/calibration-traps</a></dd></div>
+    <div><dt>Archive</dt><dd><a href="https://doi.org/10.5281/zenodo.21020386">10.5281/zenodo.21020386</a></dd></div>
+    <div><dt>Licence</dt><dd>MIT for the code, CC BY 4.0 for logs and figures</dd></div>
+  </dl>
+</section>
+</main>
+
+<footer class="foot">
+  <p><a href="https://peterponyu.github.io/">Zeyu Fu</a><a href="https://github.com/PeterPonyu/calibration-traps">Code on GitHub</a><a href="https://doi.org/10.5281/zenodo.21020386">Archive on Zenodo</a><a href="https://github.com/PeterPonyu/calibration-traps/tree/site-2026-12">Earlier version of this site</a></p>
+</footer>
+</body>
+</html>

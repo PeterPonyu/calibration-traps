@@ -66,7 +66,8 @@ def test_build_script_copy_validate() -> None:
     assert build.is_file()
     text = build.read_text(encoding="utf-8")
     assert "jsonschema" in text
-    assert "npm run build" in text
+    assert "portal/site" in text
+    assert "npm" not in text
     assert "latexmk" not in text
     assert "cp -a experiments" not in text
 

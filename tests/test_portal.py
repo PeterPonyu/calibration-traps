@@ -1,28 +1,22 @@
-"""Portal uniqueness, Next.js chrome, and no-paper-leak (P-E2, U-STUB, U1, U3–U7)."""
+"""The project page: addresses, links, words, numbers, privacy. Run portal/build.sh first."""
 
 from __future__ import annotations
 
 import json
+import math
 import re
-from pathlib import Path
 
-from conftest import GITHUB_URL, PORTAL, REPO_ROOT, portal_blob
+import pytest
 
-MODULE_ROUTES = (
-    "nomogram",
-    "testbed",
-    "drift",
-    "bigbench",
-    "preflight",
-    "reproduce",
-)
+from conftest import CONCEPT_DOI, GITHUB_URL, PORTAL, REPO_ROOT, portal_blob
+from pagecheck import Page, built_pages, dead_links, head_faults, other_hosts, reading_faults
 
-EMOJI = re.compile(r"[\U0001F300-\U0001FAFF]")
-STUB = re.compile(
-    r"CI stub|instrument stub|Two-probe contract stub|"
-    r"waits on a user-approved reference\.png|\bstub\b",
-    re.I,
-)
+SITE = REPO_ROOT / "_site"
+BASE = "/calibration-traps/"
+HOME = "https://peterponyu.github.io/calibration-traps/"
+# addresses of the earlier version; each forwards to its part of the front page
+MOVED = ("nomogram", "testbed", "drift", "bigbench", "big-bench", "preflight", "reproduce")
+
 LEAK = re.compile(
     r"42/45|26/45|0\.00272|201 checkpoints|"
     r"24\s+CONFIRM|7\s+UNPOWERED|"
@@ -32,245 +26,133 @@ LEAK = re.compile(
     r"\\tau\s*=\s*0\.[78]|τ=0\.[78]",
     re.I,
 )
-
-
-def _source_files() -> list[Path]:
-    skip = {"node_modules", ".next", "out"}
-    files: list[Path] = []
-    for path in PORTAL.rglob("*"):
-        if any(part in skip for part in path.parts):
-            continue
-        if path.suffix.lower() in {".html", ".css", ".js", ".ts", ".tsx", ".md"}:
-            files.append(path)
-    return files
-
-
-def test_next_config_export_and_base_path() -> None:
-    cfg = (PORTAL / "next.config.ts").read_text(encoding="utf-8")
-    assert "output: \"export\"" in cfg or "output: 'export'" in cfg
-    assert "/calibration-traps" in cfg
-    assert "basePath" in cfg
-
-
-def test_next_font_jetbrains_and_newsreader() -> None:
-    fonts = (PORTAL / "app" / "fonts.ts").read_text(encoding="utf-8")
-    # C8: self-hosted woff2 via next/font/local — no build-time font fetch.
-    assert "next/font/google" not in fonts
-    assert "next/font/local" in fonts
-    assert "--font-chrome" in fonts
-    assert "--font-prose" in fonts
-    for path in re.findall(r'\{ path: "(\./fonts/[^"]+\.woff2)"', fonts):
-        assert (PORTAL / "app" / path).is_file(), f"missing committed font {path}"
-    assert (PORTAL / "app" / "fonts" / "OFL-jetbrains-mono.txt").is_file()
-    assert (PORTAL / "app" / "fonts" / "OFL-newsreader.txt").is_file()
-
-
-def test_anti_stub() -> None:
-    assert STUB.search(portal_blob()) is None
-
-
-def test_three_pane_console_landmark() -> None:
-    src = (PORTAL / "components" / "Console.tsx").read_text(encoding="utf-8")
-    assert "data-layout=" in src and "three-pane" in src
-    assert "pane-controls" in src
-    assert "pane-scan" in src
-    assert "pane-adjudication" in src
-
-
-def test_type_pair_not_siblings() -> None:
-    blob = portal_blob()
-    assert re.search(r"jetbrains[-_ ]mono", blob, re.I)
-    assert re.search(r"newsreader", blob, re.I)
-    for forbidden in (
-        "IBM Plex Sans",
-        "IBM Plex Mono",
-        "Source Serif 4",
-        "Source Sans 3",
-        "Literata",
-        "STIX Two Text",
-        "Fraunces",
-        "Atkinson Hyperlegible",
-    ):
-        assert forbidden not in blob
-
-
-def test_nav_modules() -> None:
-    blob = (PORTAL / "components" / "Console.tsx").read_text(
-        encoding="utf-8"
-    ) + (PORTAL / "lib" / "modules.ts").read_text(encoding="utf-8")
-    for label in ("Nomogram", "Testbed", "Drift", "BIG-Bench", "Preflight", "Reproduce"):
-        assert label in blob
-    assert "hrefForModule" in blob
-    assert "usePathname" in blob
-
-
-def test_app_router_module_pages_exist() -> None:
-    for slug in (*MODULE_ROUTES, "big-bench"):
-        page = PORTAL / "app" / slug / "page.tsx"
-        assert page.is_file(), f"missing App Router page for /{slug}/"
-        text = page.read_text(encoding="utf-8")
-        assert "Console" in text
-
-
-def test_footer_doi_github_license() -> None:
-    blob = portal_blob()
-    assert "10.5281/zenodo.21020386" in blob
-    assert GITHUB_URL.replace("https://", "") in blob
-    assert "MIT" in blob
-    assert re.search(r"CC\s*BY\s*4\.0", blob)
-
-
-CHROME_FILES = (
-    PORTAL / "components" / "Console.tsx",
-    PORTAL / "app" / "layout.tsx",
-    PORTAL / "lib" / "modules.ts",
-    *(PORTAL / "app").rglob("page.tsx"),
+UNPUBLISHED = re.compile(
+    r"\bpapers?\b|\bjournals?\b|\bmanuscripts?\b|\bsubmissions?\b|\bJMLR\b|main\.tex|FIGURE-INDEX|PIPELINE|\bwarehouse\b|"
+    r"\bdocuments?\b|\bdocumented\b|E2_|figs/summaries|\bF[1-6]\b",
 )
-
-FORBIDDEN_CHROME = re.compile(
-    r"\bpapers?\b|\bjournals?\b|\bmanuscripts?\b|\bsubmissions?\b|"
-    r"\bJMLR\b|main\.tex|FIGURE-INDEX|PIPELINE|\bwarehouse\b|"
-    r"\bdocuments?\b|\bdocumented\b",
+INTERNAL = re.compile(
+    r"\bHOLD\b|\bVERIFIED\b|\b(?:redacted|receipt|canonical|companion|flagship|curated|seamless|powerful|comprehensive)\b|"
+    r"public-safe|proof ceiling|evidence rail|state-of-the-art|sealed operating point|\bstub\b",
     re.I,
 )
+EMOJI = re.compile(r"[\U0001F300-\U0001FAFF]")
 
 
-def _chrome_blob() -> str:
-    return "\n".join(path.read_text(encoding="utf-8") for path in CHROME_FILES)
+@pytest.fixture(scope="module")
+def pages() -> dict[str, Page]:
+    assert (SITE / "index.html").is_file(), "run portal/build.sh first"
+    return built_pages(SITE)
 
 
-def test_console_chrome_has_no_forbidden_words() -> None:
-    hits: list[str] = []
-    for path in CHROME_FILES:
-        text = path.read_text(encoding="utf-8")
-        for match in FORBIDDEN_CHROME.finditer(text):
-            hits.append(f"{path.relative_to(PORTAL)}: {match.group(0)}")
+def questions() -> set[str]:
+    found = set()
+    for path in (REPO_ROOT / "papers" / "figs" / "summaries").glob("E2_*.json"):
+        for panel in json.loads(path.read_text(encoding="utf-8")).get("panels", []):
+            if panel.get("question"):
+                found.add(panel["question"].replace("$", ""))
+    return found
+
+
+def test_all_addresses_exist(pages) -> None:
+    assert (SITE / ".nojekyll").is_file()
+    assert (SITE / "404.html").is_file()
+    for slug in MOVED:
+        page = pages[f"{slug}/index.html"]
+        assert re.fullmatch(r"\.\./#[a-z-]+", page.refresh() or ""), slug
+        assert any(a.get("href") == page.refresh() for t, a in page.tags if t == "a"), slug
+
+
+def test_links_and_anchors_lead_somewhere() -> None:
+    assert not dead_links(SITE, BASE)
+
+
+def test_nothing_is_loaded_from_other_hosts() -> None:
+    assert not other_hosts(SITE)
+
+
+def test_index_data_is_published() -> None:
+    payload = json.loads((SITE / "data" / "figures.json").read_text(encoding="utf-8"))
+    assert payload["paper_id"] == "E2"
+    assert (SITE / "data" / "figs" / "summaries" / "E2_nomogram.json").is_file()
+
+
+def test_head_data() -> None:
+    assert not head_faults(SITE, "index.html", HOME)
+
+
+def test_front_page_reads_well(pages) -> None:
+    assert not reading_faults(pages["index.html"])
+    assert not reading_faults(pages["404.html"])
+    first = [a for t, a in pages["index.html"].tags if t == "a"][0]
+    assert first["href"] == "#main" and first["class"] == "skip"
+
+
+def test_questions_are_those_of_the_summaries(pages) -> None:
+    shown = [re.sub(r"\s+", " ", d).strip() for d in pages["index.html"].dds if d.strip().endswith("?")]
+    assert len(shown) == 28
+    assert not set(shown) - questions()
+    for must in ("What K does the nomogram prescribe?", "Can the transformer fit support labels?", "What validation accuracy is reached on the grid?", "What trajectories form the positive control?", "What early-window diagnostics predict the route?"):
+        assert must in shown
+
+
+def test_no_new_number_about_the_study(pages) -> None:
+    raw = pages["index.html"].raw
+    study = re.sub(r"<[^>]+>", " ", raw[raw.index('id="study"') : raw.index('id="again"')])
+    assert re.findall(r"\d+(?:\.\d+)?", study.split(">", 1)[1]) == ["14", "45"]
+
+
+def test_opening_example_follows_the_rule(pages) -> None:
+    exact = (math.log(100) - math.log(0.05)) / math.log(1 / 0.2)
+    text = pages["index.html"].text
+    assert f"{exact:.2f}" == "4.72" and "The rule gives 4.72" in text
+    assert f"Ask for {math.ceil(exact)} passes in a row" in text
+    assert f"at most {100 * 100 * 0.2 ** 5:.1f} % of runs" in text
+
+
+def test_drawings_say_what_they_are(pages) -> None:
+    text = pages["index.html"].text
+    assert "not data from the study" in text
+    assert "Computed, looks taken as independent" in text
+
+
+def test_no_findings_leak() -> None:
+    hits = []
+    for root in (SITE, PORTAL):
+        for path in root.rglob("*"):
+            if path.suffix.lower() not in {".html", ".js", ".css", ".json", ".svg"} or "summaries" in path.parts or path.name in {"figures.json", "FIGURE-INDEX.json"}:
+                continue
+            match = LEAK.search(path.read_text(encoding="utf-8", errors="replace"))
+            if match:
+                hits.append(f"{path}: {match.group(0)}")
     assert not hits, hits
 
 
-def test_console_does_not_cite_venue_pdfs() -> None:
-    blob = _chrome_blob()
-    assert "papers/submissions/E2-jmlr/" not in blob
-    assert "Figure3.pdf" not in blob
-    assert "main.pdf" not in blob
-
-
-def test_nomogram_documented_not_live() -> None:
-    src = (PORTAL / "components" / "Console.tsx").read_text(encoding="utf-8")
-    assert re.search(r"\bM\b", src)
-    assert re.search(r"\bq\b", src)
-    assert re.search(r"\bK\b", src)
-    lowered = src.lower()
-    assert "not live" in lowered or "hold" in lowered
-
-
-def test_no_paper_number_leak() -> None:
-    hits: list[str] = []
-    for path in _source_files():
-        text = path.read_text(encoding="utf-8", errors="replace")
-        match = LEAK.search(text)
-        if match:
-            hits.append(f"{path.relative_to(PORTAL)}: {match.group(0)}")
+def test_words(pages) -> None:
+    hits = [f"{name}: {m.group(0)}" for name, page in pages.items() for m in [*UNPUBLISHED.finditer(page.text), *INTERNAL.finditer(page.text)]]
     assert not hits, hits
-
-
-def test_no_emoji() -> None:
     assert EMOJI.search(portal_blob()) is None
 
 
-def test_no_journal_pdf_in_portal() -> None:
-    pdfs = [
-        p
-        for p in PORTAL.rglob("*.pdf")
-        if "node_modules" not in p.parts and ".next" not in p.parts
-    ]
-    assert not pdfs
+def test_doi_code_and_licence(pages) -> None:
+    raw = pages["index.html"].raw
+    assert f"https://doi.org/{CONCEPT_DOI}" in raw and GITHUB_URL in raw
+    assert "MIT" in raw and re.search(r"CC\s*BY\s*4\.0", raw)
+    assert (PORTAL / "site" / "fonts" / "OFL.txt").is_file()
 
 
-def test_no_shared_theme_package() -> None:
-    blob = portal_blob()
-    assert "portal-theme" not in blob
-    assert "tokens.css" not in blob
+def test_no_pdf_in_portal() -> None:
+    assert not list(PORTAL.rglob("*.pdf"))
 
 
-def test_no_sibling_layout_tokens() -> None:
-    blob = portal_blob().lower()
-    assert "isobar" not in blob
-    assert "ruled notebook" not in blob
-    assert "notebook-gutter" not in blob
-    assert "field-guide" not in blob
-    assert "instrument-chrome" not in blob
+def test_page_is_light() -> None:
+    files = [p for p in (PORTAL / "site").rglob("*") if p.is_file() and p.name != "og.png"]
+    assert sum(p.stat().st_size for p in files) < 350_000
+    assert sum(p.stat().st_size for p in files if p.suffix == ".js") < 30_000
 
 
-def test_source_has_no_user_site_assets() -> None:
-    for path in _source_files():
-        text = path.read_text(encoding="utf-8")
-        assert '"/assets' not in text
-        assert "'/assets" not in text
-        assert "url(/assets" not in text
-
-
-VISIBLE_LEAK = re.compile(
-    r"E2_|figs/summaries|main\.tex|FIGURE-INDEX|PIPELINE\.md|"
-    r"(?i:\bpapers/|\bjournals?\b|\bmanuscripts?\b|\bsubmissions?\b|\bJMLR\b)|"
-    r"\bF[1-6]\b"
-)
-
-
-def test_visible_chrome_has_no_filenames_or_letter_codes() -> None:
-    hits: list[str] = []
-    for path in CHROME_FILES:
-        text = path.read_text(encoding="utf-8")
-        for match in VISIBLE_LEAK.finditer(text):
-            hits.append(f"{path.relative_to(PORTAL)}: {match.group(0)}")
-    assert not hits, hits
-
-
-def test_science_questions_come_from_summaries() -> None:
-    src = (PORTAL / "lib" / "loadScience.ts").read_text(encoding="utf-8")
-    assert "loadScience" in src
-    assert "questionsOf" in src
-    console = (PORTAL / "components" / "Console.tsx").read_text(encoding="utf-8")
-    assert "science.nomogram" in console
-    assert "science.testbed" in console
-    assert "science.drift" in console
-    assert "science.bigbench" in console
-    assert "science.preflight" in console
-    assert "science.rebuild" in console
-    assert "E2_supervised_fit.json" not in console
-    assert "E2_td_grid.json" not in console
-
-
-def test_readme_live_door_and_no_publication_leaks() -> None:
+def test_readme() -> None:
     text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    head = "\n".join(text.splitlines()[:12])
-    assert "https://peterponyu.github.io/calibration-traps/" in head
+    assert HOME in "\n".join(text.splitlines()[:12])
     lowered = text.lower()
-    for tok in (
-        "journal",
-        "manuscript",
-        "jmlr",
-        "papers/e2",
-        "pointer tex",
-        "pointer manuscript",
-        "github stars",
-        "star this",
-        "stars as",
-    ):
+    for tok in ("journal", "manuscript", "jmlr", "papers/e2", "pointer tex", "pointer manuscript", "github stars", "star this", "stars as"):
         assert tok not in lowered, tok
-
-
-def test_summary_questions_exist_for_console_modules() -> None:
-    summaries = REPO_ROOT / "papers" / "figs" / "summaries"
-    for name in (
-        "E2_nomogram.json",
-        "E2_supervised_fit.json",
-        "E2_td_grid.json",
-        "E2_budget_grid.json",
-        "E2_induction.json",
-        "E2_case.json",
-        "E2_specroute.json",
-    ):
-        payload = json.loads((summaries / name).read_text(encoding="utf-8"))
-        questions = [p.get("question") for p in payload.get("panels", [])]
-        assert all(questions), name

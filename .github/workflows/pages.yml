@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    name: Validate and export portal
+    name: Check and build the pages
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,23 +31,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: portal/package-lock.json
       - name: Install validators
         run: python -m pip install --upgrade pip && pip install -r requirements-ci.txt
       - name: Refuse committed PDFs under papers/
         run: |
           tracked="$(git ls-files 'papers/**/*.pdf')"
           if [[ -n "$tracked" ]]; then
-            echo "F4: committed PDFs forbidden:" >&2
+            echo "committed PDFs are not allowed:" >&2
             printf '%s\n' "$tracked" >&2
             exit 1
           fi
-      - name: Next.js static export (no LaTeX)
+      - name: Build the pages
         run: bash portal/build.sh
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

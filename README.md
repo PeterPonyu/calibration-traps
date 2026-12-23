@@ -2,7 +2,7 @@
 
 Project page: https://peterponyu.github.io/calibration-traps/
 
-Code, result logs, and reproducibility materials for calibrating threshold-crossing emergence detectors using exact run and scan statistics, a K-selection nomogram, and solved-reference checks. The project page provides a static console for exploring the instrument.
+Code, result logs, and reproducibility materials for calibrating threshold-crossing emergence detectors using exact run and scan statistics, a K-selection nomogram, and solved-reference checks. The project page holds the working nomogram: set the number of looks, the chance per look and the risk you accept, and read *K*.
 
 - GitHub: https://github.com/PeterPonyu/calibration-traps
 - Zenodo: https://doi.org/10.5281/zenodo.21020386
@@ -19,7 +19,7 @@ Code, result logs, and reproducibility materials for calibrating threshold-cross
   scan-statistic audit and adjudication table.
 - `papers/` — article LaTeX sources and the figure generators (R + Python),
   including the hand-authored scheme figure.
-- `portal/` — phosphor preflight console (static export)
+- `portal/` — the project page: plain HTML, CSS and JavaScript in `portal/site/`, no framework
 
 ## Versions
 - **1.7.0 (2026-09-09)** — adds the closing experiments above; adds the
@@ -37,7 +37,7 @@ scratch (GPU recommended): `python experiments/<study>/run_*.py`. Runs are seede
 Dependencies: Python 3.11+, PyTorch, NumPy and SciPy; Matplotlib for diagnostic plots and R with the packages named in the figure scripts for publication figures. Inputs are synthetic and specified
 in the runners, except large standard datasets (MNIST / WikiText) which are not bundled.
 
-Local console preview:
+Local preview of the project page:
 
 ```
 python -m pip install -r requirements-ci.txt
