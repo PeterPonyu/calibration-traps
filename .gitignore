@@ -36,7 +36,7 @@ portal/out/
 portal/public/data/
 
 
-# confidential / local artifacts
+# local artifacts
 *.tar.gz
 calibration-traps-v*.tar.gz
 .env
@@ -44,7 +44,7 @@ calibration-traps-v*.tar.gz
 credentials*
 *.pem
 
-# --- security-audit-20260820 ---
+# secrets, local state, bulk data
 .cursor/
 .claude/
 .codex/
